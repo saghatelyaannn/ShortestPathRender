@@ -1,1 +1,5 @@
-fastapi[all]
+osmnx
+networkx
+matplotlib
+folium
+Pillow
