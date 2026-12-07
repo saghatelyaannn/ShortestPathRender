@@ -5,3 +5,5 @@ folium
 Pillow
 fastapi
 uvicorn
+numpy
+tkinter
