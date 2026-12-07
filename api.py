@@ -225,12 +225,20 @@ PAGE = """
               })
             });
 
-            const data = await response.json();
+const responseText = await response.text();
+let data;
 
-            if (!response.ok) {
-              throw new Error(data.detail || "Could not find a route.");
-            }
+try {
+  data = JSON.parse(responseText);
+} catch {
+  throw new Error(
+    `Server returned HTTP ${response.status}. Check the Render service logs.`
+  );
+}
 
+if (!response.ok) {
+  throw new Error(data.detail || `Request failed (${response.status}).`);
+}
             if (routeLine) {
               map.removeLayer(routeLine);
             }
@@ -302,9 +310,9 @@ def bearing(point_a, point_b):
 
     x = math.sin(delta_lon) * math.cos(lat2)
     y = (
-        math.cos(lat1) * math.sin(lat2)
-        - math.sin(lat1) * math.cos(lat2) * math.cos(delta_lon)
-    )
+            math.cos(lat1) * math.sin(lat2)
+            - math.sin(lat1) * math.cos(lat2) * math.cos(delta_lon)
+            )
 
     return (math.degrees(math.atan2(x, y)) + 360) % 360
 
@@ -312,10 +320,10 @@ def bearing(point_a, point_b):
 def edge_data(graph, start, end):
     edges = graph.get_edge_data(start, end) or {}
     return min(
-        edges.values(),
-        key=lambda edge: edge.get("length", float("inf")),
-        default={}
-    )
+            edges.values(),
+            key=lambda edge: edge.get("length", float("inf")),
+            default={}
+            )
 
 
 def make_maneuvers(graph, route):
@@ -327,17 +335,17 @@ def make_maneuvers(graph, route):
         following = route[i + 1]
 
         previous_point = (
-            graph.nodes[previous]["y"],
-            graph.nodes[previous]["x"]
-        )
+                graph.nodes[previous]["y"],
+                graph.nodes[previous]["x"]
+                )
         current_point = (
-            graph.nodes[current]["y"],
-            graph.nodes[current]["x"]
-        )
+                graph.nodes[current]["y"],
+                graph.nodes[current]["x"]
+                )
         following_point = (
-            graph.nodes[following]["y"],
-            graph.nodes[following]["x"]
-        )
+                graph.nodes[following]["y"],
+                graph.nodes[following]["x"]
+                )
 
         incoming = bearing(previous_point, current_point)
         outgoing = bearing(current_point, following_point)
@@ -364,7 +372,7 @@ def make_maneuvers(graph, route):
         maneuvers.append({
             "instruction": instruction,
             "point": list(current_point)
-        })
+            })
 
     goal = route[-1]
     maneuvers.append({
@@ -372,8 +380,8 @@ def make_maneuvers(graph, route):
         "point": [
             graph.nodes[goal]["y"],
             graph.nodes[goal]["x"]
-        ]
-    })
+            ]
+        })
 
     return maneuvers
 
@@ -389,49 +397,49 @@ def get_route(request: RouteRequest):
         graph = get_graph(request.city)
 
         destination_location = ox.geocode(
-            f"{request.destination}, {request.city}"
-        )
+                f"{request.destination}, {request.city}"
+                )
 
         if destination_location is None:
             raise HTTPException(
-                status_code=404,
-                detail="Destination not found."
-            )
+                    status_code=404,
+                    detail="Destination not found."
+                    )
 
         start_node = ox.distance.nearest_nodes(
-            graph,
-            X=request.longitude,
-            Y=request.latitude
-        )
+                graph,
+                X=request.longitude,
+                Y=request.latitude
+                )
 
         destination_node = ox.distance.nearest_nodes(
-            graph,
-            X=destination_location[1],
-            Y=destination_location[0]
-        )
+                graph,
+                X=destination_location[1],
+                Y=destination_location[0]
+                )
 
         # Uses your A* algorithm to find the route.
         route, distance = astar(graph, start_node, destination_node)
 
         if route is None:
             raise HTTPException(
-                status_code=404,
-                detail="No route found."
-            )
+                    status_code=404,
+                    detail="No route found."
+                    )
 
         return {
-            "distance_m": distance,
-            "coordinates": [
-                [graph.nodes[node]["y"], graph.nodes[node]["x"]]
-                for node in route
-            ],
-            "maneuvers": make_maneuvers(graph, route)
-        }
+                "distance_m": distance,
+                "coordinates": [
+                    [graph.nodes[node]["y"], graph.nodes[node]["x"]]
+                    for node in route
+                    ],
+                "maneuvers": make_maneuvers(graph, route)
+                }
 
     except HTTPException:
         raise
     except Exception as error:
         raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+                status_code=500,
+                detail=str(error)
+                )
