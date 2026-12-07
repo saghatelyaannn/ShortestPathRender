@@ -3,3 +3,5 @@ networkx
 matplotlib
 folium
 Pillow
+fastapi
+uvicorn
