@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from Mlib.astar import astar
+from Mlib.map_cache import get_graph as load_cached_graph
 
 app = FastAPI()
 
@@ -300,8 +301,7 @@ class RouteRequest(BaseModel):
 
 @lru_cache(maxsize=2)
 def get_graph(city):
-    return ox.graph.graph_from_place(city, network_type="walk")
-
+    return load_cached_graph(city, network_type="walk")
 
 def bearing(point_a, point_b):
     lat1, lon1 = map(math.radians, point_a)
